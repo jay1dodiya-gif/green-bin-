@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SwachhCity — Citizen Portal</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+<body>
+
+<!-- ============ SIDEBAR ============ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-top">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fa-solid fa-leaf"></i></div>
+      <div><span class="logo-title">SwachhCity</span><span class="logo-sub">Citizen Portal</span></div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <ul>
+      <li><a href="#" class="nav-link active" data-page="dashboard"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a></li>
+      <li><a href="#" class="nav-link" data-page="report"><i class="fa-solid fa-plus-circle"></i><span>Report Waste</span></a></li>
+      <li><a href="#" class="nav-link" data-page="complaints"><i class="fa-solid fa-list-check"></i><span>My Complaints</span><span class="nav-badge-count" id="pendingBadge" style="display:none">0</span></a></li>
+      <li><a href="#" class="nav-link" data-page="tracking"><i class="fa-solid fa-truck-fast"></i><span>Track Collection</span></a></li>
+      <li><a href="#" class="nav-link" data-page="hotspots"><i class="fa-solid fa-fire"></i><span>Waste Hotspots</span></a></li>
+      <li><a href="#" class="nav-link" data-page="notifications"><i class="fa-solid fa-bell"></i><span>Notifications</span><span class="nav-badge-count" id="notifBadgeSide" style="display:none">0</span></a></li>
+      <li><a href="#" class="nav-link" data-page="rewards"><i class="fa-solid fa-trophy"></i><span>Rewards</span></a></li>
+      <li><a href="#" class="nav-link" data-page="profile"><i class="fa-solid fa-user"></i><span>Profile</span></a></li>
+    </ul>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-pill" id="sidebarUser">
+      <div class="user-ava" id="sidebarAva">?</div>
+      <div><span class="user-name" id="sidebarName">Loading...</span><span class="user-points" id="sidebarPoints">0 pts</span></div>
+    </div>
+    <button class="btn-logout" id="logoutBtn" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+  </div>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- ============ MAIN ============ -->
+<main class="main" id="main">
+
+  <!-- HEADER -->
+  <header class="top-header">
+    <div class="header-left">
+      <button class="hamburger" id="hamburger"><i class="fa-solid fa-bars"></i></button>
+      <div class="location-pill" id="locationPill">
+        <i class="fa-solid fa-location-dot"></i>
+        <span id="headerLocation">Detecting location...</span>
+        <button class="loc-refresh" id="refreshLocBtn" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="api-badge" id="apiBadge"><span class="api-dot" id="apiDot"></span><span id="apiText">Connecting...</span></div>
+      <button class="icon-btn notif-btn" id="notifBtn">
+        <i class="fa-solid fa-bell"></i>
+        <span class="badge-dot" id="notifDot" style="display:none"></span>
+      </button>
+      <div class="header-ava" id="headerAva">?</div>
+    </div>
+  </header>
+
+  <!-- TOAST -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- PAGES -->
+  <div class="pages">
+
+    <!-- ===== DASHBOARD ===== -->
+    <section class="page active" id="page-dashboard">
+      <!-- Hero -->
+      <div class="hero-banner">
+        <div class="hero-text">
+          <h2 id="heroGreeting">Good Morning 👋</h2>
+          <p id="heroName">Welcome to SwachhCity</p>
+          <div class="hero-location-row">
+            <i class="fa-solid fa-location-dot"></i>
+            <span id="heroLocation">Detecting your location...</span>
+          </div>
+          <div class="hero-actions">
+            <button class="btn-hero-primary" data-page="report"><i class="fa-solid fa-plus"></i> Report Waste</button>
+            <button class="btn-hero-secondary" data-page="tracking"><i class="fa-solid fa-truck-fast"></i> Track Vehicle</button>
+          </div>
+        </div>
+        <div class="hero-deco"><i class="fa-solid fa-city"></i></div>
+      </div>
+
+      <!-- Location denied banner -->
+      <div class="loc-denied-banner" id="locDeniedBanner" style="display:none">
+        <i class="fa-solid fa-circle-info"></i>
+        <span id="locDeniedMsg">Location not detected.</span>
+        <button class="btn-sm-outline" id="manualLocBtn">Select Manually</button>
+        <button class="btn-sm-outline" id="retryLocBtn"><i class="fa-solid fa-rotate"></i> Retry</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card blue"><div class="sc-icon"><i class="fa-solid fa-clipboard-list"></i></div><div><div class="sc-num" id="myTotalReports">—</div><div class="sc-lbl">My Reports</div></div></div>
+        <div class="stat-card green"><div class="sc-icon"><i class="fa-solid fa-circle-check"></i></div><div><div class="sc-num" id="myResolved">—</div><div class="sc-lbl">Resolved</div></div></div>
+        <div class="stat-card orange"><div class="sc-icon"><i class="fa-solid fa-clock"></i></div><div><div class="sc-num" id="myPending">—</div><div class="sc-lbl">Pending</div></div></div>
+        <div class="stat-card purple"><div class="sc-icon"><i class="fa-solid fa-star"></i></div><div><div class="sc-num" id="myCivicPoints">—</div><div class="sc-lbl">Civic Points</div></div></div>
+      </div>
+
+      <!-- Recent complaints + nearby vehicles -->
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-hdr">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Reports</h3>
+            <button class="btn-link" data-page="complaints">View All</button>
+          </div>
+          <div id="recentReports"><div class="empty-state"><i class="fa-solid fa-clipboard-list"></i><p>No reports yet. <a href="#" data-page="report">Report waste now!</a></p></div></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <h3><i class="fa-solid fa-truck"></i> Nearby Vehicles</h3>
+            <button class="btn-link" data-page="tracking">Track Live</button>
+          </div>
+          <div id="nearbyVehicles"><div class="loading-mini"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- City stats -->
+      <div class="card" style="margin-top:20px">
+        <div class="card-hdr"><h3><i class="fa-solid fa-chart-bar"></i> City Statistics (Your Area)</h3></div>
+        <div class="city-stats-row" id="cityStatsRow">
+          <div class="cs-item"><span class="cs-num" id="cityTotal">—</span><span>Total Reports</span></div>
+          <div class="cs-item"><span class="cs-num green" id="cityResolved">—</span><span>Resolved</span></div>
+          <div class="cs-item"><span class="cs-num orange" id="cityPending">—</span><span>Pending</span></div>
+          <div class="cs-item"><span class="cs-num blue" id="cityVehicles">—</span><span>Active Vehicles</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== REPORT WASTE ===== -->
+    <section class="page" id="page-report">
+      <div class="page-hdr"><h2><i class="fa-solid fa-plus-circle"></i> Report Waste Issue</h2><p>Help keep your city clean by reporting waste issues near you.</p></div>
+
+      <div class="report-layout">
+        <div class="card report-card">
+          <form id="reportForm" novalidate>
+
+            <!-- Step indicator -->
+            <div class="step-tabs">
+              <div class="step-tab active" data-step="1"><span>1</span> Issue Details</div>
+              <div class="step-tab" data-step="2"><span>2</span> Location</div>
+              <div class="step-tab" data-step="3"><span>3</span> Photo</div>
+            </div>
+
+            <!-- Step 1: Issue details -->
+            <div class="form-step active" id="rStep1">
+              <div class="form-group">
+                <label>Waste Type <span class="req">*</span></label>
+                <div class="waste-type-grid">
+                  <div class="wt-btn" data-type="organic"><i class="fa-solid fa-apple-whole"></i><span>Organic</span></div>
+                  <div class="wt-btn" data-type="plastic"><i class="fa-solid fa-bottle-water"></i><span>Plastic</span></div>
+                  <div class="wt-btn" data-type="paper"><i class="fa-solid fa-newspaper"></i><span>Paper</span></div>
+                  <div class="wt-btn" data-type="metal"><i class="fa-solid fa-wrench"></i><span>Metal</span></div>
+                  <div class="wt-btn" data-type="construction"><i class="fa-solid fa-hard-hat"></i><span>Construction</span></div>
+                  <div class="wt-btn" data-type="hazardous"><i class="fa-solid fa-skull-crossbones"></i><span>Hazardous</span></div>
+                  <div class="wt-btn" data-type="e-waste"><i class="fa-solid fa-laptop"></i><span>E-Waste</span></div>
+                  <div class="wt-btn" data-type="dead_animal"><i class="fa-solid fa-paw"></i><span>Dead Animal</span></div>
+                  <div class="wt-btn" data-type="sewage"><i class="fa-solid fa-water"></i><span>Sewage</span></div>
+                  <div class="wt-btn" data-type="other"><i class="fa-solid fa-trash"></i><span>Other</span></div>
+                </div>
+                <input type="hidden" id="selectedWasteType"/>
+              </div>
+
+              <div class="form-group">
+                <label>Description <span class="req">*</span></label>
+                <textarea id="reportDesc" rows="4" placeholder="Describe the issue in detail... (e.g. Overflowing dustbin near school gate, garbage pile since 3 days)" maxlength="1000"></textarea>
+                <div class="char-count"><span id="descCount">0</span>/1000</div>
+              </div>
+
+              <div class="form-group">
+                <label>Priority Level</label>
+                <div class="priority-row">
+                  <label class="priority-opt"><input type="radio" name="priority" value="low"/><span class="po-badge low">Low</span></label>
+                  <label class="priority-opt"><input type="radio" name="priority" value="medium" checked/><span class="po-badge medium">Medium</span></label>
+                  <label class="priority-opt"><input type="radio" name="priority" value="high"/><span class="po-badge high">High</span></label>
+                  <label class="priority-opt"><input type="radio" name="priority" value="critical"/><span class="po-badge critical">Critical 🚨</span></label>
+                </div>
+              </div>
+
+              <label class="emergency-check">
+                <input type="checkbox" id="isEmergency"/>
+                <span><i class="fa-solid fa-triangle-exclamation" style="color:#ef4444"></i> Mark as Emergency (blocks road / near hospital / school)</span>
+              </label>
+
+              <button type="button" class="btn-primary mt-1" id="rStep1Next">Next: Set Location <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+
+            <!-- Step 2: Location -->
+            <div class="form-step" id="rStep2">
+              <div class="form-group">
+                <label>Report Location <span class="req">*</span></label>
+                <div class="loc-options">
+                  <button type="button" class="btn-outline" id="useGPSBtn"><i class="fa-solid fa-location-crosshairs"></i> Use My GPS Location</button>
+                  <button type="button" class="btn-outline" id="manualLocFormBtn"><i class="fa-solid fa-keyboard"></i> Enter Manually</button>
+                </div>
+                <div class="loc-display" id="locDisplay" style="display:none">
+                  <i class="fa-solid fa-circle-check" style="color:#22c55e"></i>
+                  <span id="locDisplayText"></span>
+                </div>
+                <div id="manualLocForm" style="display:none;margin-top:12px">
+                  <input type="text" id="manualAddress" placeholder="Enter area / address (e.g. Near Sector 15 Market, Gandhinagar)"/>
+                </div>
+              </div>
+
+              <input type="hidden" id="reportLat"/>
+              <input type="hidden" id="reportLng"/>
+              <input type="hidden" id="reportAddress"/>
+              <input type="hidden" id="reportCity"/>
+              <input type="hidden" id="reportState"/>
+              <input type="hidden" id="reportWard"/>
+
+              <div style="display:flex;gap:10px;margin-top:16px">
+                <button type="button" class="btn-outline" id="rStep2Back"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                <button type="button" class="btn-primary" id="rStep2Next" style="flex:1">Next: Add Photo <i class="fa-solid fa-arrow-right"></i></button>
+              </div>
+            </div>
+
+            <!-- Step 3: Photo -->
+            <div class="form-step" id="rStep3">
+              <div class="form-group">
+                <label>Upload Photo</label>
+                <div class="upload-area" id="uploadArea">
+                  <input type="file" id="reportPhoto" accept="image/*" hidden/>
+                  <div class="upload-placeholder" id="uploadPlaceholder">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p>Click or drag to upload</p>
+                    <span>JPG, PNG, HEIC — max 10MB</span>
+                  </div>
+                  <img id="photoPreview" class="photo-preview" style="display:none" alt="Preview"/>
+                  <button type="button" class="remove-photo" id="removePhoto" style="display:none"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              </div>
+
+              <!-- Summary before submit -->
+              <div class="report-summary" id="reportSummary">
+                <h4>Report Summary</h4>
+                <div class="sum-row"><span>Type:</span><strong id="sumType">—</strong></div>
+                <div class="sum-row"><span>Location:</span><strong id="sumLocation">—</strong></div>
+                <div class="sum-row"><span>Priority:</span><strong id="sumPriority">—</strong></div>
+              </div>
+
+              <div style="display:flex;gap:10px;margin-top:16px">
+                <button type="button" class="btn-outline" id="rStep3Back"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                <button type="submit" class="btn-primary" id="submitReportBtn" style="flex:1">
+                  <span id="submitText"><i class="fa-solid fa-paper-plane"></i> Submit Report</span>
+                  <i class="fa-solid fa-spinner fa-spin" id="submitSpinner" style="display:none"></i>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Info sidebar -->
+        <div class="report-info-col">
+          <div class="card">
+            <h4><i class="fa-solid fa-circle-info"></i> How it works</h4>
+            <div class="how-step"><div class="hs-num">1</div><span>Select waste type & describe the issue</span></div>
+            <div class="how-step"><div class="hs-num">2</div><span>Confirm your GPS location</span></div>
+            <div class="how-step"><div class="hs-num">3</div><span>Add a photo (optional but helpful)</span></div>
+            <div class="how-step"><div class="hs-num">4</div><span>Submit — you'll get a complaint ID</span></div>
+            <div class="how-step"><div class="hs-num">5</div><span>Track status in real-time</span></div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h4><i class="fa-solid fa-star"></i> Points You'll Earn</h4>
+            <div class="points-info">
+              <div class="pt-row"><span>Report submitted</span><strong>+10 pts</strong></div>
+              <div class="pt-row"><span>Report verified</span><strong>+10 pts</strong></div>
+              <div class="pt-row"><span>Waste collected</span><strong>+20 pts</strong></div>
+              <div class="pt-row"><span>Feedback given</span><strong>+5 pts</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MY COMPLAINTS ===== -->
+    <section class="page" id="page-complaints">
+      <div class="page-hdr">
+        <h2><i class="fa-solid fa-list-check"></i> My Complaints</h2>
+        <div class="complaint-filters">
+          <select id="complaintFilter" class="filter-sel">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="verified">Verified</option>
+            <option value="assigned">Assigned</option>
+            <option value="in_progress">In Progress</option>
+            <option value="collected">Collected</option>
+            <option value="closed">Closed</option>
+          </select>
+        </div>
+      </div>
+      <div id="complaintsList"></div>
+    </section>
+
+    <!-- ===== COMPLAINT DETAIL (overlay) ===== -->
+    <section class="page" id="page-complaint-detail">
+      <div class="page-hdr">
+        <button class="btn-back" id="backToComplaints"><i class="fa-solid fa-arrow-left"></i> Back to Complaints</button>
+      </div>
+      <div id="complaintDetail"></div>
+    </section>
+
+    <!-- ===== TRACKING ===== -->
+    <section class="page" id="page-tracking">
+      <div class="page-hdr"><h2><i class="fa-solid fa-truck-fast"></i> Live Vehicle Tracking</h2><p>Track waste collection vehicles near your location.</p></div>
+
+      <!-- Map placeholder -->
+      <div class="map-container" id="vehicleMapContainer">
+        <div class="map-placeholder">
+          <div class="map-inner">
+            <i class="fa-solid fa-map-location-dot"></i>
+            <h3>Live Vehicle Map</h3>
+            <p id="mapStatusText">Detecting your location to show nearby vehicles...</p>
+            <div class="map-pins" id="mapPins"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vehicles-grid" id="vehiclesGrid">
+        <div class="loading-center"><i class="fa-solid fa-spinner fa-spin"></i> Loading vehicles...</div>
+      </div>
+    </section>
+
+    <!-- ===== HOTSPOTS ===== -->
+    <section class="page" id="page-hotspots">
+      <div class="page-hdr"><h2><i class="fa-solid fa-fire"></i> Waste Hotspots</h2><p>AI-predicted high-risk waste generation areas near you.</p></div>
+      <div class="hotspot-filters">
+        <button class="filter-btn active" data-risk="all">All</button>
+        <button class="filter-btn" data-risk="high">🔴 High</button>
+        <button class="filter-btn" data-risk="medium">🟠 Medium</button>
+        <button class="filter-btn" data-risk="low">🟢 Low</button>
+      </div>
+      <div class="hotspots-grid" id="hotspotsGrid">
+        <div class="loading-center"><i class="fa-solid fa-spinner fa-spin"></i> Loading hotspots...</div>
+      </div>
+    </section>
+
+    <!-- ===== NOTIFICATIONS ===== -->
+    <section class="page" id="page-notifications">
+      <div class="page-hdr">
+        <h2><i class="fa-solid fa-bell"></i> Notifications</h2>
+        <button class="btn-outline-sm" id="markAllReadBtn">Mark All Read</button>
+      </div>
+      <div id="notificationsList">
+        <div class="loading-center"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>
+      </div>
+    </section>
+
+    <!-- ===== REWARDS ===== -->
+    <section class="page" id="page-rewards">
+      <div class="page-hdr"><h2><i class="fa-solid fa-trophy"></i> Civic Rewards</h2><p>Earn points for every verified waste report you submit.</p></div>
+
+      <!-- Points card -->
+      <div class="points-hero-card">
+        <div class="phc-left">
+          <div class="points-circle"><span id="myPointsBig">—</span><small>pts</small></div>
+        </div>
+        <div class="phc-right">
+          <h3 id="rewardLevel">Loading...</h3>
+          <p id="rewardDesc">Submit reports to earn civic points!</p>
+          <div class="points-bar-wrap">
+            <div class="points-bar"><div class="points-fill" id="pointsFill" style="width:0%"></div></div>
+            <span id="pointsNext"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- How to earn -->
+      <div class="card" style="margin-top:20px">
+        <div class="card-hdr"><h3><i class="fa-solid fa-gift"></i> How to Earn Points</h3></div>
+        <div class="earn-grid">
+          <div class="earn-item"><div class="earn-icon blue"><i class="fa-solid fa-file-circle-plus"></i></div><div><strong>+10 pts</strong><p>Submit a report</p></div></div>
+          <div class="earn-item"><div class="earn-icon green"><i class="fa-solid fa-circle-check"></i></div><div><strong>+10 pts</strong><p>Report verified</p></div></div>
+          <div class="earn-item"><div class="earn-icon teal"><i class="fa-solid fa-truck"></i></div><div><strong>+20 pts</strong><p>Waste collected</p></div></div>
+          <div class="earn-item"><div class="earn-icon purple"><i class="fa-solid fa-star"></i></div><div><strong>+5 pts</strong><p>Give feedback</p></div></div>
+          <div class="earn-item"><div class="earn-icon orange"><i class="fa-solid fa-camera"></i></div><div><strong>+5 pts</strong><p>Upload clear photo</p></div></div>
+          <div class="earn-item"><div class="earn-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div><div><strong>+15 pts</strong><p>Emergency report</p></div></div>
+        </div>
+      </div>
+
+      <!-- Leaderboard -->
+      <div class="card" style="margin-top:20px">
+        <div class="card-hdr"><h3><i class="fa-solid fa-ranking-star"></i> City Leaderboard</h3></div>
+        <div id="leaderboardList">
+          <div class="loading-center"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PROFILE ===== -->
+    <section class="page" id="page-profile">
+      <div class="page-hdr"><h2><i class="fa-solid fa-user"></i> My Profile</h2></div>
+
+      <div class="profile-layout">
+        <div class="profile-card card">
+          <div class="profile-ava-wrap">
+            <div class="profile-ava" id="profileAva">?</div>
+            <button class="ava-edit-btn" id="avatarUploadBtn" title="Change avatar"><i class="fa-solid fa-camera"></i></button>
+            <input type="file" id="avatarInput" accept="image/*" hidden/>
+          </div>
+          <h3 id="profileName">—</h3>
+          <p id="profileRole" style="color:#64748b;font-size:13px">Citizen</p>
+          <div class="profile-stats">
+            <div><span id="pTotalReports">—</span><small>Reports</small></div>
+            <div><span id="pResolved">—</span><small>Resolved</small></div>
+            <div><span id="pPoints" style="color:#22c55e">—</span><small>Points</small></div>
+          </div>
+        </div>
+
+        <div class="card profile-form-card">
+          <h4>Personal Information</h4>
+          <div class="auth-error" id="profileError" style="display:none"></div>
+          <div class="auth-success" id="profileSuccess" style="display:none"></div>
+          <form id="profileForm">
+            <div class="form-group"><label>Full Name</label><div class="input-wrap"><i class="fa-solid fa-user"></i><input type="text" id="pfName" placeholder="Your full name"/></div></div>
+            <div class="form-group"><label>Email</label><div class="input-wrap"><i class="fa-solid fa-envelope"></i><input type="email" id="pfEmail" readonly style="background:#f8fafc"/></div></div>
+            <div class="form-group"><label>Mobile</label><div class="input-wrap"><i class="fa-solid fa-mobile-screen"></i><input type="tel" id="pfPhone" placeholder="10-digit mobile"/></div></div>
+            <div class="form-row-2">
+              <div class="form-group"><label>City</label><div class="input-wrap"><i class="fa-solid fa-city"></i><input type="text" id="pfCity" placeholder="Your city"/></div></div>
+              <div class="form-group"><label>State</label><div class="input-wrap"><i class="fa-solid fa-map"></i><input type="text" id="pfState" placeholder="State"/></div></div>
+            </div>
+            <div class="form-group"><label>Ward / Area</label><div class="input-wrap"><i class="fa-solid fa-location-dot"></i><input type="text" id="pfWard" placeholder="Ward / neighbourhood"/></div></div>
+            <button type="submit" class="btn-primary mt-1"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
+          </form>
+
+          <!-- Change password -->
+          <div class="divider mt-1"></div>
+          <h4 style="margin-top:16px">Change Password</h4>
+          <form id="pwForm" style="margin-top:12px">
+            <div class="form-group"><label>Current Password</label><div class="input-wrap"><i class="fa-solid fa-lock"></i><input type="password" id="pwCurrent" placeholder="Current password"/></div></div>
+            <div class="form-group"><label>New Password</label><div class="input-wrap"><i class="fa-solid fa-lock"></i><input type="password" id="pwNew" placeholder="New password (min 6 chars)"/></div></div>
+            <div class="form-group"><label>Confirm New Password</label><div class="input-wrap"><i class="fa-solid fa-lock"></i><input type="password" id="pwConfirm" placeholder="Re-enter new password"/></div></div>
+            <button type="submit" class="btn-outline mt-1"><i class="fa-solid fa-key"></i> Change Password</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /pages -->
+</main>
+
+<!-- ============ FEEDBACK MODAL ============ -->
+<div class="modal-overlay" id="feedbackModal" style="display:none">
+  <div class="modal">
+    <div class="modal-hdr"><h3>Rate the Service</h3><button class="modal-close" id="closeFeedbackModal"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <p id="feedbackReportRef" style="font-size:13px;color:#64748b;margin-bottom:16px"></p>
+      <div class="form-group">
+        <label>Overall Rating <span class="req">*</span></label>
+        <div class="stars-row" id="starsRow">
+          <i class="fa-star star-icon" data-v="1"></i>
+          <i class="fa-star star-icon" data-v="2"></i>
+          <i class="fa-star star-icon" data-v="3"></i>
+          <i class="fa-star star-icon" data-v="4"></i>
+          <i class="fa-star star-icon" data-v="5"></i>
+        </div>
+      </div>
+      <div class="form-group"><label>Comment</label><textarea id="feedbackComment" rows="3" placeholder="How was the service?"></textarea></div>
+      <div class="form-group">
+        <label>Would you recommend this service?</label>
+        <div style="display:flex;gap:12px;margin-top:8px">
+          <label style="display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer"><input type="radio" name="recommend" value="true"/> Yes 👍</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer"><input type="radio" name="recommend" value="false"/> No 👎</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn-outline-sm" id="closeFeedbackModal2">Cancel</button>
+      <button class="btn-primary sm" id="submitFeedbackBtn"><i class="fa-solid fa-paper-plane"></i> Submit Feedback</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MANUAL LOCATION MODAL ============ -->
+<div class="modal-overlay" id="manualLocModal" style="display:none">
+  <div class="modal">
+    <div class="modal-hdr"><h3><i class="fa-solid fa-map-pin"></i> Select Your Location</h3><button class="modal-close" onclick="closeManualLocModal()"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body">
+      <p style="font-size:13.5px;color:#64748b;margin-bottom:14px">Enter your city or area to set location manually.</p>
+      <div class="input-wrap"><i class="fa-solid fa-search"></i><input type="text" id="manualLocInput" placeholder="e.g. Gandhinagar, Gujarat"/></div>
+      <div class="popular-cities">
+        <span class="city-chip" data-city="Gandhinagar, Gujarat">Gandhinagar</span>
+        <span class="city-chip" data-city="Ahmedabad, Gujarat">Ahmedabad</span>
+        <span class="city-chip" data-city="Mumbai, Maharashtra">Mumbai</span>
+        <span class="city-chip" data-city="Delhi, NCT">Delhi</span>
+        <span class="city-chip" data-city="Bengaluru, Karnataka">Bengaluru</span>
+        <span class="city-chip" data-city="Pune, Maharashtra">Pune</span>
+        <span class="city-chip" data-city="Chennai, Tamil Nadu">Chennai</span>
+        <span class="city-chip" data-city="Surat, Gujarat">Surat</span>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn-outline-sm" onclick="closeManualLocModal()">Cancel</button>
+      <button class="btn-primary sm" id="confirmManualLoc"><i class="fa-solid fa-check"></i> Set Location</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SwachhCity — Driver Portal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <style>
+    :root{
+      --green:#22c55e; --green-d:#16a34a; --teal:#0d9488;
+      --blue:#3b82f6; --orange:#f97316; --red:#ef4444; --purple:#8b5cf6;
+      --bg:#f1f5f9; --card:#ffffff; --border:#e2e8f0;
+      --text:#0f172a; --text2:#475569; --text3:#94a3b8;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#0b1911,#143020)}
+    .login-box{width:100%;max-width:400px;background:#fff;border-radius:18px;padding:30px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+    .login-logo{text-align:center;margin-bottom:20px}
+    .login-icon{width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--green),var(--teal));display:grid;place-items:center;color:#fff;font-size:22px;margin:0 auto 10px}
+    .login-logo h1{font-size:20px;font-weight:800}
+    .login-logo p{font-size:12.5px;color:var(--text2);margin-top:3px}
+    .alert{padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
+    .alert.error{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+    .fg{margin-bottom:14px}
+    .fg label{display:block;font-size:11.5px;font-weight:700;color:var(--text2);text-transform:uppercase;margin-bottom:5px}
+    .fg input,.fg textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:14px;outline:none}
+    .fg input:focus,.fg textarea:focus{border-color:var(--green)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:8px;font-family:inherit;font-size:13.5px;font-weight:700;border:none;cursor:pointer;transition:.2s}
+    .btn-primary{background:linear-gradient(135deg,var(--green-d),var(--teal));color:#fff}
+    .btn-primary:hover{transform:translateY(-1px)}
+    .btn-outline{background:#fff;border:1.5px solid var(--border);color:var(--text2)}
+    .btn-outline:hover{border-color:var(--green);color:var(--green-d)}
+    .btn-blue{background:var(--blue);color:#fff}
+    .btn-orange{background:var(--orange);color:#fff}
+    .btn-red{background:#fee2e2;color:#b91c1c}
+    .hint-box{margin-top:14px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--text2)}
+
+    /* APP */
+    .topbar{background:#0f1e14;color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40}
+    .topbar-left{display:flex;align-items:center;gap:12px}
+    .brand-sm{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--green),var(--teal));display:grid;place-items:center;font-size:16px}
+    .topbar h2{font-size:16px;font-weight:800}
+    .topbar small{font-size:11.5px;color:rgba(255,255,255,.55);display:block}
+    .topbar-right{display:flex;align-items:center;gap:10px}
+    .container{max-width:1080px;margin:0 auto;padding:22px 16px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+    @media(max-width:768px){.grid-2,.grid-3{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+    .card-title{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+    .stat-num{font-size:26px;font-weight:800;line-height:1.1}
+    .stat-lbl{font-size:12px;color:var(--text2);margin-top:4px}
+    .duty-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .duty-btn{flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+    .duty-btn.active-on{background:#dcfce7;border-color:var(--green);color:#166534}
+    .duty-btn.active-break{background:#fef9c3;border-color:#eab308;color:#854d0e}
+    .duty-btn.active-off{background:#fee2e2;border-color:var(--red);color:#991b1b}
+    .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
+    .b-assigned{background:#eff6ff;color:#1e40af}
+    .b-in_progress{background:#f5f3ff;color:#6d28d9}
+    .b-collected{background:#dcfce7;color:#166534}
+    .b-pending{background:#fef9c3;color:#854d0e}
+    .b-high,.b-critical{background:#fee2e2;color:#991b1b}
+    .b-medium{background:#fff7ed;color:#9a3412}
+    .b-low{background:#dcfce7;color:#166534}
+    .task-card{border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:12px;padding:16px;margin-bottom:12px;background:#fff}
+    .task-card.in_progress{border-left-color:var(--purple)}
+    .task-card.collected{border-left-color:var(--green)}
+    .task-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+    .task-meta{font-size:12.5px;color:var(--text2);display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 12px}
+    .kv-row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #f1f5f9}
+    .kv-row:last-child{border-bottom:none}
+    .toast-wrap{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+    .toast{background:#fff;border-radius:10px;padding:12px 15px;box-shadow:0 8px 24px rgba(0,0,0,.14);border-left:4px solid var(--green);font-size:13px;min-width:250px}
+    .toast.error{border-left-color:var(--red)}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:80}
+    .modal{background:#fff;border-radius:16px;width:100%;max-width:440px;padding:22px}
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <div class="login-box">
+      <div class="login-logo">
+        <div class="login-icon"><i class="fa-solid fa-truck-fast"></i></div>
+        <h1>SwachhCity Driver</h1>
+        <p>Collection Vehicle &amp; Task Portal</p>
+      </div>
+      <div class="alert error" id="loginErr"></div>
+      <form id="driverLoginForm">
+        <div class="fg">
+          <label for="dEmail">Driver Email</label>
+          <input type="email" id="dEmail" placeholder="Enter driver email" required/>
+        </div>
+        <div class="fg">
+          <label for="dPass">Password</label>
+          <input type="password" id="dPass" placeholder="Enter password" required/>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%"><i class="fa-solid fa-right-to-bracket"></i> Sign In to Driver Portal</button>
+      </form>
+      <div style="margin-top:14px;text-align:center;font-size:12.5px">
+        <a href="../auth/login.html" style="color:var(--teal);text-decoration:none;font-weight:600">← Back to Main Login</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="appView" style="display:none">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-sm"><i class="fa-solid fa-truck"></i></div>
+        <div>
+          <h2 id="drvName">Driver Portal</h2>
+          <small id="drvVehSub">Loading vehicle...</small>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-outline" id="refreshBtn" style="padding:7px 12px;font-size:12px"><i class="fa-solid fa-rotate"></i> Refresh</button>
+        <button class="btn btn-red" id="logoutBtn" style="padding:7px 12px;font-size:12px"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <div class="grid-3">
+        <div class="card">
+          <div class="stat-num" id="statTotal">0</div>
+          <div class="stat-lbl">Assigned Tasks</div>
+        </div>
+        <div class="card">
+          <div class="stat-num" style="color:var(--purple)" id="statOngoing">0</div>
+          <div class="stat-lbl">In Progress</div>
+        </div>
+        <div class="card">
+          <div class="stat-num" style="color:var(--green-d)" id="statWaste">0 kg</div>
+          <div class="stat-lbl">Collected Today</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span><i class="fa-solid fa-power-off" style="color:var(--green-d)"></i> Duty Status</span><span id="dutyBadge" class="badge b-pending">OFF</span></div>
+          <p style="font-size:12.5px;color:var(--text2)">Set your active duty status to update vehicle availability on citizen &amp; admin maps.</p>
+          <div class="duty-row">
+            <button type="button" class="duty-btn" data-duty="on">🟢 On Duty</button>
+            <button type="button" class="duty-btn" data-duty="break">🟡 On Break</button>
+            <button type="button" class="duty-btn" data-duty="off">🔴 Off Duty</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span><i class="fa-solid fa-location-crosshairs" style="color:var(--blue)"></i> Live GPS Broadcast</span></div>
+          <div id="vehInfoBox">
+            <div class="kv-row"><span>Vehicle</span><strong id="vId">—</strong></div>
+            <div class="kv-row"><span>Route</span><strong id="vRoute">—</strong></div>
+            <div class="kv-row"><span>Last GPS</span><strong id="vGps">—</strong></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button type="button" class="btn btn-blue" id="sendGpsBtn" style="flex:1"><i class="fa-solid fa-satellite-dish"></i> Push My GPS Now</button>
+            <button type="button" class="btn btn-outline" id="toggleAutoGpsBtn"><i class="fa-solid fa-play"></i> Auto-Share (15s)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span><i class="fa-solid fa-list-check" style="color:var(--green-d)"></i> Assigned Collection Tasks</span>
+          <span id="tasksCount" style="font-size:12px;color:var(--text3)">0 tasks</span>
+        </div>
+        <div id="tasksList">
+          <p style="color:var(--text3);font-size:13px">Loading tasks...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Complete Task Modal -->
+  <div class="modal-overlay" id="completeModal">
+    <div class="modal">
+      <div class="card-title" style="margin-bottom:14px">
+        <span>Complete Waste Collection</span>
+        <button type="button" class="btn btn-outline" id="closeCompleteModal" style="padding:4px 9px"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="completeForm">
+        <input type="hidden" id="cReportId"/>
+        <div class="fg">
+          <label for="cWasteKg">Collected Weight (kg) *</label>
+          <input type="number" id="cWasteKg" min="1" step="0.5" placeholder="e.g. 25" required/>
+        </div>
+        <div class="fg">
+          <label for="cNote">Driver Note</label>
+          <textarea id="cNote" rows="3" placeholder="Area cleaned and sanitized..."></textarea>
+        </div>
+        <div class="fg">
+          <label for="cPhoto">After-Collection Photo (Optional)</label>
+          <input type="file" id="cPhoto" accept="image/*"/>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%" id="cSubmitBtn"><i class="fa-solid fa-circle-check"></i> Mark Collected</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    'use strict';
+    const BASE = (window.location.protocol.startsWith('http') && (!window.location.port || window.location.port === '5000'))
+      ? window.location.origin
+      : 'http://localhost:5000';
+    const API = BASE + '/api';
+    const $ = id => document.getElementById(id);
+    let autoGpsTimer = null;
+    let socket = null;
+    let currentVehicle = null;
+
+    const Auth = {
+      token: () => localStorage.getItem('driver_token'),
+      user : () => JSON.parse(localStorage.getItem('driver_user') || 'null'),
+      save : (t, u) => { localStorage.setItem('driver_token', t); localStorage.setItem('driver_user', JSON.stringify(u)); },
+      clear: () => { localStorage.removeItem('driver_token'); localStorage.removeItem('driver_user'); },
+    };
+
+    function toast(msg, err = false) {
+      const el = document.createElement('div');
+      el.className = 'toast' + (err ? ' error' : '');
+      el.textContent = msg;
+      $('toastWrap').appendChild(el);
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    async function apiFetch(path, opts = {}) {
+      const headers = { 'Content-Type':'application/json', Authorization:`Bearer ${Auth.token()}`, ...(opts.headers||{}) };
+      if (opts.body instanceof FormData) delete headers['Content-Type'];
+      const res = await fetch(`${API}${path}`, { ...opts, headers });
+      const data = await res.json();
+      if (res.status === 401) { Auth.clear(); showLogin(); throw new Error('Session expired'); }
+      if (!res.ok) throw new Error(data.message || 'Request failed');
+      return data;
+    }
+
+    function showLogin() {
+      if (autoGpsTimer) { clearInterval(autoGpsTimer); autoGpsTimer = null; }
+      $('loginView').style.display = 'grid';
+      $('appView').style.display = 'none';
+    }
+
+    function showApp() {
+      $('loginView').style.display = 'none';
+      $('appView').style.display = 'block';
+      initSocket();
+      loadDashboard();
+    }
+
+    function initSocket() {
+      if (typeof io !== 'function' || socket) return;
+      const u = Auth.user();
+      socket = io(BASE, { transports:['websocket','polling'] });
+      socket.on('connect', () => {
+        if (u) socket.emit('join', { userId: u.id || u._id, role: 'driver' });
+      });
+    }
+
+    $('driverLoginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('loginErr').style.display = 'none';
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type':'application/json' },
+          body: JSON.stringify({ email: $('dEmail').value.trim(), password: $('dPass').value }),
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.message || 'Login failed');
+        if (d.user.role !== 'driver') throw new Error('This portal is only for driver accounts.');
+        Auth.save(d.token, d.user);
+        showApp();
+      } catch (err) {
+        $('loginErr').textContent = err.message;
+        $('loginErr').style.display = 'block';
+      }
+    });
+
+    $('logoutBtn').addEventListener('click', () => { Auth.clear(); showLogin(); });
+    $('refreshBtn').addEventListener('click', loadDashboard);
+
+    async function loadDashboard() {
+      try {
+        const [dash, taskRes] = await Promise.all([apiFetch('/driver/dashboard'), apiFetch('/driver/tasks')]);
+        const d = dash.driver || {};
+        currentVehicle = dash.vehicle;
+        $('drvName').textContent = d.name || 'Driver Portal';
+        $('drvVehSub').textContent = currentVehicle ? `${currentVehicle.vehicleId} · ${currentVehicle.routeName || 'No route'}` : 'No vehicle assigned yet';
+
+        $('statTotal').textContent = dash.taskStats?.total ?? 0;
+        $('statOngoing').textContent = dash.taskStats?.ongoing ?? 0;
+        $('statWaste').textContent = `${currentVehicle?.todayStats?.wasteKg || 0} kg`;
+
+        $('vId').textContent = currentVehicle?.vehicleId || 'Not assigned';
+        $('vRoute').textContent = dash.route?.routeLabel || currentVehicle?.routeName || '—';
+        $('vGps').textContent = currentVehicle?.liveLocation?.address || (currentVehicle?.liveLocation?.coordinates?.[1] ? `${currentVehicle.liveLocation.coordinates[1].toFixed(4)}, ${currentVehicle.liveLocation.coordinates[0].toFixed(4)}` : 'Not updated');
+
+        renderDuty(d.dutyStatus || 'off');
+        renderTasks(taskRes.tasks || []);
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    function renderDuty(status) {
+      const badge = $('dutyBadge');
+      badge.textContent = status.toUpperCase();
+      badge.className = 'badge ' + (status === 'on' ? 'b-collected' : status === 'break' ? 'b-pending' : 'b-high');
+      document.querySelectorAll('.duty-btn').forEach(b => {
+        b.classList.remove('active-on','active-break','active-off');
+        if (b.dataset.duty === status) b.classList.add('active-' + status);
+      });
+    }
+
+    document.querySelectorAll('.duty-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const dutyStatus = btn.dataset.duty;
+        try {
+          await apiFetch('/driver/duty', { method:'PATCH', body: JSON.stringify({ dutyStatus }) });
+          renderDuty(dutyStatus);
+          toast(`Duty status set to ${dutyStatus.toUpperCase()}`);
+        } catch (err) { toast(err.message, true); }
+      });
+    });
+
+    async function pushGps() {
+      const sendCoords = async (lat, lng, address) => {
+        try {
+          await apiFetch('/driver/location', {
+            method: 'PATCH',
+            body: JSON.stringify({ lat, lng, speed: 24, address }),
+          });
+          $('vGps').textContent = address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+          toast('Live GPS broadcasted!');
+        } catch (err) { toast(err.message, true); }
+      };
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => sendCoords(pos.coords.latitude, pos.coords.longitude, 'Live GPS Position'),
+          ()  => sendCoords(23.2156, 72.6369, 'Demo Route Point (Gandhinagar)'),
+          { timeout: 6000 }
+        );
+      } else {
+        sendCoords(23.2156, 72.6369, 'Demo Route Point (Gandhinagar)');
+      }
+    }
+
+    $('sendGpsBtn').addEventListener('click', pushGps);
+    $('toggleAutoGpsBtn').addEventListener('click', () => {
+      if (autoGpsTimer) {
+        clearInterval(autoGpsTimer); autoGpsTimer = null;
+        $('toggleAutoGpsBtn').innerHTML = '<i class="fa-solid fa-play"></i> Auto-Share (15s)';
+        toast('Auto GPS stopped');
+      } else {
+        pushGps();
+        autoGpsTimer = setInterval(pushGps, 15000);
+        $('toggleAutoGpsBtn').innerHTML = '<i class="fa-solid fa-stop"></i> Stop Auto-Share';
+        toast('Auto GPS sharing started (every 15s)');
+      }
+    });
+
+    function renderTasks(tasks) {
+      $('tasksCount').textContent = `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`;
+      const el = $('tasksList');
+      if (!tasks.length) {
+        el.innerHTML = '<p style="color:var(--text3);font-size:13.5px;text-align:center;padding:24px">No assigned tasks right now. Admin can assign citizen reports to your vehicle.</p>';
+        return;
+      }
+      el.innerHTML = tasks.map(t => `
+        <div class="task-card ${t.status}">
+          <div class="task-hdr">
+            <strong>${t.reportId || t._id.slice(-6)} · ${t.wasteType?.toUpperCase()}</strong>
+            <div style="display:flex;gap:6px">
+              <span class="badge b-${t.priority || 'medium'}">${t.priority || 'medium'}</span>
+              <span class="badge b-${t.status}">${t.status.replace('_',' ')}</span>
+            </div>
+          </div>
+          <p style="font-size:13.5px;color:var(--text2)">${t.description}</p>
+          <div class="task-meta">
+            <span><i class="fa-solid fa-location-dot"></i> ${t.location?.address || t.location?.city || 'GPS Location'}</span>
+            <span><i class="fa-solid fa-clock"></i> ${new Date(t.createdAt).toLocaleString('en-IN')}</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${t.status === 'assigned' || t.status === 'vehicle_dispatched' ? `
+              <button type="button" class="btn btn-blue" onclick="startTask('${t._id}')"><i class="fa-solid fa-play"></i> Start Collection</button>` : ''}
+            ${t.status !== 'collected' ? `
+              <button type="button" class="btn btn-primary" onclick="openComplete('${t._id}')"><i class="fa-solid fa-check"></i> Mark Collected</button>` : `
+              <span style="color:var(--green-d);font-weight:700;font-size:13px"><i class="fa-solid fa-circle-check"></i> Collected (${t.collectionProof?.wasteKg || 0} kg)</span>`}
+          </div>
+        </div>`).join('');
+    }
+
+    async function startTask(id) {
+      try {
+        await apiFetch(`/driver/tasks/${id}/start`, { method:'PATCH' });
+        toast('Task started!');
+        loadDashboard();
+      } catch (err) { toast(err.message, true); }
+    }
+
+    function openComplete(id) {
+      $('cReportId').value = id;
+      $('cWasteKg').value = '';
+      $('cNote').value = '';
+      $('cPhoto').value = '';
+      $('completeModal').style.display = 'grid';
+    }
+    $('closeCompleteModal').addEventListener('click', () => { $('completeModal').style.display = 'none'; });
+
+    $('completeForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = $('cReportId').value;
+      const fd = new FormData();
+      fd.append('wasteKg', $('cWasteKg').value);
+      fd.append('driverNote', $('cNote').value.trim());
+      if ($('cPhoto').files?.[0]) fd.append('photo', $('cPhoto').files[0]);
+
+      $('cSubmitBtn').disabled = true;
+      try {
+        await apiFetch(`/driver/tasks/${id}/complete`, { method:'POST', body: fd });
+        $('completeModal').style.display = 'none';
+        toast('Collection completed! Citizen notified.');
+        loadDashboard();
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        $('cSubmitBtn').disabled = false;
+      }
+    });
+
+    if (Auth.token()) showApp(); else showLogin();
+  </script>
+</body>
+</html>

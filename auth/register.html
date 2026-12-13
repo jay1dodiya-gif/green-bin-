@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SwachhCity — Create Account</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --green:#22c55e; --green-d:#16a34a; --teal:#0d9488;
+      --card:#ffffff; --border:#e2e8f0;
+      --text:#0f172a; --text2:#475569; --text3:#94a3b8;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:'Inter',sans-serif;min-height:100vh;
+      background:radial-gradient(circle at 15% 15%,rgba(34,197,94,.18),transparent 42%),
+                 radial-gradient(circle at 85% 85%,rgba(13,148,136,.22),transparent 45%),
+                 linear-gradient(135deg,#0b1911 0%,#132d1e 100%);
+      display:grid;place-items:center;padding:24px 16px;color:var(--text);
+    }
+    .auth-card{
+      width:100%;max-width:480px;background:var(--card);border-radius:20px;
+      padding:32px 28px;box-shadow:0 24px 60px rgba(0,0,0,.35);
+    }
+    .brand{text-align:center;margin-bottom:20px}
+    .brand-icon{
+      width:50px;height:50px;border-radius:14px;margin:0 auto 10px;
+      background:linear-gradient(135deg,var(--green),var(--teal));
+      display:grid;place-items:center;font-size:22px;color:#fff;
+    }
+    .brand h1{font-size:21px;font-weight:800}
+    .brand p{font-size:13px;color:var(--text2);margin-top:3px}
+    .alert{padding:10px 13px;border-radius:10px;font-size:13px;margin-bottom:14px;display:none}
+    .alert.error{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+    .alert.success{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:520px){.grid-2{grid-template-columns:1fr}}
+    .form-group{margin-bottom:13px}
+    .form-group label{display:block;font-size:11.5px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+    .inp-wrap{position:relative;display:flex;align-items:center}
+    .inp-wrap > i.lead{position:absolute;left:12px;color:var(--text3);font-size:13px;pointer-events:none}
+    .inp-wrap input,.inp-wrap select{
+      width:100%;padding:10px 12px 10px 35px;border:1.5px solid var(--border);
+      border-radius:10px;font-size:13.5px;font-family:inherit;outline:none;background:#fff;transition:.2s;
+    }
+    .inp-wrap input:focus,.inp-wrap select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.14)}
+    .gps-btn{
+      width:100%;padding:9px 12px;border-radius:10px;border:1.5px dashed #86efac;
+      background:#f0fdf4;color:#15803d;font-size:12.5px;font-weight:600;cursor:pointer;
+      font-family:inherit;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:7px;
+    }
+    .gps-btn:hover{background:#dcfce7}
+    .btn-submit{
+      width:100%;padding:12px;border:none;border-radius:10px;cursor:pointer;
+      background:linear-gradient(135deg,var(--green-d),var(--teal));color:#fff;
+      font-size:14.5px;font-weight:700;font-family:inherit;margin-top:4px;
+      display:flex;align-items:center;justify-content:center;gap:8px;
+      box-shadow:0 6px 18px rgba(22,163,74,.28);
+    }
+    .btn-submit:disabled{opacity:.65;cursor:not-allowed}
+    .footer-links{margin-top:16px;text-align:center;font-size:13px;color:var(--text2)}
+    .footer-links a{color:var(--teal);font-weight:600;text-decoration:none}
+    .footer-links a:hover{text-decoration:underline}
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-leaf"></i></div>
+      <h1>Join SwachhCity</h1>
+      <p>Register to report waste &amp; earn civic rewards</p>
+    </div>
+
+    <div class="alert error" id="errBox"></div>
+    <div class="alert success" id="okBox"></div>
+
+    <button type="button" class="gps-btn" id="detectLocBtn">
+      <i class="fa-solid fa-location-crosshairs"></i>
+      <span id="detectLocText">Auto-fill City, Ward &amp; State from GPS</span>
+    </button>
+
+    <form id="regForm">
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="name">Full Name *</label>
+          <div class="inp-wrap">
+            <i class="fa-solid fa-user lead"></i>
+            <input type="text" id="name" placeholder="Your full name" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="phone">Mobile Number</label>
+          <div class="inp-wrap">
+            <i class="fa-solid fa-mobile-screen lead"></i>
+            <input type="tel" id="phone" placeholder="10-digit mobile" maxlength="10"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address *</label>
+        <div class="inp-wrap">
+          <i class="fa-solid fa-envelope lead"></i>
+          <input type="email" id="email" placeholder="you@example.com" required/>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="password">Password *</label>
+          <div class="inp-wrap">
+            <i class="fa-solid fa-lock lead"></i>
+            <input type="password" id="password" placeholder="Min 6 characters" minlength="6" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="role">Account Type</label>
+          <div class="inp-wrap">
+            <i class="fa-solid fa-id-badge lead"></i>
+            <select id="role">
+              <option value="citizen" selected>Citizen</option>
+              <option value="driver">Collection Driver</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="city">City</label>
+          <div class="inp-wrap">
+            <i class="fa-solid fa-city lead"></i>
+            <input type="text" id="city" placeholder="e.g. Gandhinagar"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="state">State</label>
+          <div class="inp-wrap">
+            <i class="fa-solid fa-map lead"></i>
+            <input type="text" id="state" placeholder="e.g. Gujarat"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="ward">Ward / Area</label>
+        <div class="inp-wrap">
+          <i class="fa-solid fa-location-dot lead"></i>
+          <input type="text" id="ward" placeholder="e.g. Sector 15"/>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit" id="regBtn">
+        <span id="regText">Create Account</span>
+        <i class="fa-solid fa-arrow-right" id="regIcon"></i>
+      </button>
+    </form>
+
+    <div class="footer-links">
+      Already have an account? <a href="login.html">Sign in</a>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+    const BASE = (window.location.protocol.startsWith('http') && (!window.location.port || window.location.port === '5000'))
+      ? window.location.origin
+      : 'http://localhost:5000';
+    const API = BASE + '/api';
+    const $ = id => document.getElementById(id);
+
+    $('detectLocBtn').addEventListener('click', () => {
+      if (!navigator.geolocation) return;
+      $('detectLocText').textContent = 'Detecting location...';
+      navigator.geolocation.getCurrentPosition(async pos => {
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&format=json&addressdetails=1`, {
+            headers: { 'Accept-Language': 'en' }
+          });
+          const d = await r.json();
+          const a = d.address || {};
+          $('city').value = a.city || a.town || a.village || a.county || '';
+          $('state').value = a.state || '';
+          $('ward').value = a.suburb || a.neighbourhood || a.quarter || '';
+          $('detectLocText').textContent = 'Location filled from GPS!';
+        } catch {
+          $('detectLocText').textContent = 'Could not look up address';
+        }
+      }, () => {
+        $('detectLocText').textContent = 'Location permission denied';
+      }, { timeout: 10000 });
+    });
+
+    $('regForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      $('errBox').style.display = 'none';
+      $('okBox').style.display = 'none';
+
+      const payload = {
+        name: $('name').value.trim(),
+        email: $('email').value.trim(),
+        password: $('password').value,
+        phone: $('phone').value.trim(),
+        city: $('city').value.trim(),
+        state: $('state').value.trim(),
+        ward: $('ward').value.trim(),
+        role: $('role').value,
+      };
+
+      if (!payload.name || !payload.email || payload.password.length < 6) {
+        $('errBox').textContent = 'Please fill name, valid email, and password (min 6 characters).';
+        $('errBox').style.display = 'block';
+        return;
+      }
+
+      const btn = $('regBtn');
+      btn.disabled = true;
+      $('regText').textContent = 'Creating account...';
+      $('regIcon').className = 'fa-solid fa-spinner fa-spin';
+
+      try {
+        const res = await fetch(`${API}/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Registration failed');
+
+        $('okBox').textContent = 'Account created! Redirecting...';
+        $('okBox').style.display = 'block';
+
+        if (data.user.role === 'driver') {
+          localStorage.setItem('driver_token', data.token);
+          localStorage.setItem('driver_user', JSON.stringify(data.user));
+          setTimeout(() => { window.location.href = '../driver/index.html'; }, 500);
+        } else {
+          localStorage.setItem('swc_token', data.token);
+          localStorage.setItem('swc_user', JSON.stringify(data.user));
+          setTimeout(() => { window.location.href = '../index.html'; }, 500);
+        }
+      } catch (err) {
+        $('errBox').textContent = err.message.includes('fetch')
+          ? 'Cannot connect to backend server at ' + BASE
+          : err.message;
+        $('errBox').style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        $('regText').textContent = 'Create Account';
+        $('regIcon').className = 'fa-solid fa-arrow-right';
+      }
+    });
+  </script>
+</body>
+</html>

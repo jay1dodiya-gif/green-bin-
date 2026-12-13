@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SwachhCity — Sign In</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --green:#22c55e; --green-d:#16a34a; --teal:#0d9488;
+      --bg:#0f1e14; --card:#ffffff; --border:#e2e8f0;
+      --text:#0f172a; --text2:#475569; --text3:#94a3b8;
+      --red:#ef4444; --blue:#3b82f6;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:'Inter',sans-serif;min-height:100vh;
+      background:radial-gradient(circle at 15% 15%,rgba(34,197,94,.18),transparent 42%),
+                 radial-gradient(circle at 85% 85%,rgba(13,148,136,.22),transparent 45%),
+                 linear-gradient(135deg,#0b1911 0%,#132d1e 100%);
+      display:grid;place-items:center;padding:20px;color:var(--text);
+    }
+    .auth-card{
+      width:100%;max-width:430px;background:var(--card);border-radius:20px;
+      padding:34px 30px;box-shadow:0 24px 60px rgba(0,0,0,.35);
+    }
+    .brand{text-align:center;margin-bottom:24px}
+    .brand-icon{
+      width:54px;height:54px;border-radius:14px;margin:0 auto 12px;
+      background:linear-gradient(135deg,var(--green),var(--teal));
+      display:grid;place-items:center;font-size:24px;color:#fff;
+      box-shadow:0 8px 20px rgba(34,197,94,.3);
+    }
+    .brand h1{font-size:22px;font-weight:800;color:var(--text)}
+    .brand p{font-size:13px;color:var(--text2);margin-top:4px}
+    .alert{padding:10px 13px;border-radius:10px;font-size:13px;margin-bottom:16px;display:none;line-height:1.4}
+    .alert.error{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+    .alert.success{background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
+    .form-group{margin-bottom:15px}
+    .form-group label{display:block;font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+    .inp-wrap{position:relative;display:flex;align-items:center}
+    .inp-wrap > i.lead{position:absolute;left:13px;color:var(--text3);font-size:14px;pointer-events:none}
+    .inp-wrap input{
+      width:100%;padding:11px 38px 11px 38px;border:1.5px solid var(--border);
+      border-radius:10px;font-size:14px;font-family:inherit;outline:none;transition:.2s;
+    }
+    .inp-wrap input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.14)}
+    .eye-btn{position:absolute;right:12px;color:var(--text3);cursor:pointer;background:none;border:none;font-size:14px}
+    .row-between{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:12.5px}
+    .link-btn{color:var(--teal);font-weight:600;background:none;border:none;cursor:pointer;font-family:inherit;font-size:12.5px;text-decoration:none}
+    .link-btn:hover{text-decoration:underline}
+    .btn-submit{
+      width:100%;padding:12px;border:none;border-radius:10px;cursor:pointer;
+      background:linear-gradient(135deg,var(--green-d),var(--teal));color:#fff;
+      font-size:14.5px;font-weight:700;font-family:inherit;
+      display:flex;align-items:center;justify-content:center;gap:8px;
+      box-shadow:0 6px 18px rgba(22,163,74,.28);transition:.2s;
+    }
+    .btn-submit:hover{transform:translateY(-1px)}
+    .btn-submit:disabled{opacity:.65;cursor:not-allowed;transform:none}
+    .footer-links{margin-top:18px;text-align:center;font-size:13px;color:var(--text2)}
+    .portal-links{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:center;gap:16px;font-size:12px}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);display:none;place-items:center;padding:16px;z-index:50}
+    .modal{background:#fff;border-radius:16px;width:100%;max-width:400px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+    .modal-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .modal-hdr h3{font-size:16px;font-weight:700}
+    .modal-close{background:#f1f5f9;border:none;width:28px;height:28px;border-radius:50%;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-leaf"></i></div>
+      <h1>SwachhCity</h1>
+      <p>Sign in to Citizen, Driver, or Admin Portal</p>
+    </div>
+
+    <div class="alert error" id="errBox"></div>
+    <div class="alert success" id="okBox"></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <div class="inp-wrap">
+          <i class="fa-solid fa-envelope lead"></i>
+          <input type="email" id="email" placeholder="you@example.com" required autocomplete="email"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="inp-wrap">
+          <i class="fa-solid fa-lock lead"></i>
+          <input type="password" id="password" placeholder="Enter your password" required autocomplete="current-password"/>
+          <button type="button" class="eye-btn" id="togglePwd" aria-label="Show password"><i class="fa-solid fa-eye"></i></button>
+        </div>
+      </div>
+
+      <div class="row-between">
+        <span style="color:var(--text3)">Role detected automatically</span>
+        <button type="button" class="link-btn" id="forgotBtn">Forgot password?</button>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">
+        <span id="btnText">Sign In</span>
+        <i class="fa-solid fa-arrow-right" id="btnIcon"></i>
+      </button>
+    </form>
+
+    <div class="footer-links">
+      New citizen? <a href="register.html" class="link-btn">Create an account</a>
+    </div>
+
+    <div class="portal-links">
+      <a href="../admin/index.html" class="link-btn"><i class="fa-solid fa-shield-halved"></i> Admin Panel</a>
+      <a href="../driver/index.html" class="link-btn"><i class="fa-solid fa-truck-fast"></i> Driver Portal</a>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div class="modal-overlay" id="forgotModal">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3>Reset Password via OTP</h3>
+        <button type="button" class="modal-close" id="closeForgot"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="alert error" id="fpErr"></div>
+      <div class="alert success" id="fpOk"></div>
+      <div class="form-group">
+        <label for="fpEmail">Registered Email</label>
+        <div class="inp-wrap">
+          <i class="fa-solid fa-envelope lead"></i>
+          <input type="email" id="fpEmail" placeholder="you@example.com"/>
+        </div>
+      </div>
+      <button type="button" class="btn-submit" id="sendOtpBtn" style="margin-bottom:14px">Send OTP</button>
+
+      <div id="otpStep" style="display:none">
+        <div class="form-group">
+          <label for="fpOtp">6-Digit OTP</label>
+          <div class="inp-wrap">
+            <i class="fa-solid fa-key lead"></i>
+            <input type="text" id="fpOtp" placeholder="123456" maxlength="6"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="fpNewPwd">New Password</label>
+          <div class="inp-wrap">
+            <i class="fa-solid fa-lock lead"></i>
+            <input type="password" id="fpNewPwd" placeholder="Min 6 characters"/>
+          </div>
+        </div>
+        <button type="button" class="btn-submit" id="resetPwdBtn">Reset Password</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+    const BASE = (window.location.protocol.startsWith('http') && (!window.location.port || window.location.port === '5000'))
+      ? window.location.origin
+      : 'http://localhost:5000';
+    const API = BASE + '/api';
+
+    const $ = id => document.getElementById(id);
+
+    // If citizen already logged in, redirect to dashboard
+    if (localStorage.getItem('swc_token')) {
+      window.location.href = '../index.html';
+    }
+
+    function showErr(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+    function hideAlerts() { $('errBox').style.display = 'none'; $('okBox').style.display = 'none'; }
+
+    $('togglePwd').addEventListener('click', () => {
+      const p = $('password');
+      p.type = p.type === 'password' ? 'text' : 'password';
+      $('togglePwd').innerHTML = `<i class="fa-solid ${p.type === 'password' ? 'fa-eye' : 'fa-eye-slash'}"></i>`;
+    });
+
+    function redirectByRole(token, user) {
+      if (user.role === 'admin' || user.role === 'supervisor') {
+        localStorage.setItem('admin_token', token);
+        localStorage.setItem('admin_user', JSON.stringify(user));
+        window.location.href = '../admin/index.html';
+      } else if (user.role === 'driver') {
+        localStorage.setItem('driver_token', token);
+        localStorage.setItem('driver_user', JSON.stringify(user));
+        window.location.href = '../driver/index.html';
+      } else {
+        localStorage.setItem('swc_token', token);
+        localStorage.setItem('swc_user', JSON.stringify(user));
+        window.location.href = '../index.html';
+      }
+    }
+
+    $('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      hideAlerts();
+      const email = $('email').value.trim();
+      const password = $('password').value;
+      const btn = $('submitBtn');
+      btn.disabled = true;
+      $('btnText').textContent = 'Signing in...';
+      $('btnIcon').className = 'fa-solid fa-spinner fa-spin';
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Login failed');
+        $('okBox').textContent = `Welcome back, ${data.user.name}! Redirecting...`;
+        $('okBox').style.display = 'block';
+        setTimeout(() => redirectByRole(data.token, data.user), 400);
+      } catch (err) {
+        const msg = err.message.includes('fetch')
+          ? 'Cannot connect to backend server at ' + BASE
+          : err.message;
+        showErr($('errBox'), msg);
+      } finally {
+        btn.disabled = false;
+        $('btnText').textContent = 'Sign In';
+        $('btnIcon').className = 'fa-solid fa-arrow-right';
+      }
+    });
+
+    // Forgot password flow
+    $('forgotBtn').addEventListener('click', () => {
+      $('fpErr').style.display = 'none';
+      $('fpOk').style.display = 'none';
+      $('otpStep').style.display = 'none';
+      $('forgotModal').style.display = 'grid';
+    });
+    $('closeForgot').addEventListener('click', () => { $('forgotModal').style.display = 'none'; });
+
+    $('sendOtpBtn').addEventListener('click', async () => {
+      $('fpErr').style.display = 'none'; $('fpOk').style.display = 'none';
+      const email = $('fpEmail').value.trim();
+      if (!email) { showErr($('fpErr'), 'Please enter your email.'); return; }
+      try {
+        const res = await fetch(`${API}/auth/forgot-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.message || 'Failed to send OTP');
+        $('fpOk').textContent = d.otp_demo
+          ? `OTP generated (Demo OTP: ${d.otp_demo})`
+          : (d.message || 'OTP sent.');
+        $('fpOk').style.display = 'block';
+        $('otpStep').style.display = 'block';
+      } catch (err) {
+        showErr($('fpErr'), err.message);
+      }
+    });
+
+    $('resetPwdBtn').addEventListener('click', async () => {
+      $('fpErr').style.display = 'none'; $('fpOk').style.display = 'none';
+      const email = $('fpEmail').value.trim();
+      const otp = $('fpOtp').value.trim();
+      const newPassword = $('fpNewPwd').value;
+      if (!otp || newPassword.length < 6) {
+        showErr($('fpErr'), 'Enter the 6-digit OTP and a password of at least 6 characters.');
+        return;
+      }
+      try {
+        const res = await fetch(`${API}/auth/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, otp, newPassword }),
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.message || 'Reset failed');
+        $('fpOk').textContent = 'Password updated! Logging you in...';
+        $('fpOk').style.display = 'block';
+        setTimeout(() => redirectByRole(d.token, d.user), 600);
+      } catch (err) {
+        showErr($('fpErr'), err.message);
+      }
+    });
+  </script>
+</body>
+</html>

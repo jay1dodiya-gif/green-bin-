@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwachhCity — Admin Panel</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<div id="loginPage" class="login-page">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-icon"><i class="fa-solid fa-leaf"></i></div>
+      <h1>SwachhCity</h1>
+      <p>Admin &amp; Supervisor Portal</p>
+    </div>
+    <div id="loginError" class="login-error" style="display:none"></div>
+    <form id="loginForm" autocomplete="off">
+      <div class="inp-group">
+        <label>Email Address</label>
+        <div class="inp-wrap">
+          <i class="fa-solid fa-envelope"></i>
+          <input type="email" id="loginEmail" placeholder="admin@swachhcity.in" required autocomplete="email" />
+        </div>
+      </div>
+      <div class="inp-group">
+        <label>Password</label>
+        <div class="inp-wrap">
+          <i class="fa-solid fa-lock"></i>
+          <input type="password" id="loginPassword" placeholder="Enter password" required autocomplete="current-password" />
+          <i class="fa-solid fa-eye" id="togglePwd" style="cursor:pointer;position:absolute;right:14px;left:auto;color:#94a3b8"></i>
+        </div>
+      </div>
+      <button type="submit" class="btn-login" id="loginBtn">
+        <span id="loginBtnText">Login to Admin Panel</span>
+        <i class="fa-solid fa-spinner fa-spin" id="loginSpinner" style="display:none"></i>
+      </button>
+    </form>
+    <div style="margin-top:16px;text-align:center">
+      <a href="../index.html" style="font-size:12px;color:#64748b;text-decoration:none">
+        <i class="fa-solid fa-arrow-left"></i> Back to Citizen Portal
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN APP ==================== -->
+<div id="adminApp" class="admin-app" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fa-solid fa-leaf"></i></div>
+      <div>
+        <span class="logo-title">SwachhCity</span>
+        <span class="logo-sub">Admin Panel</span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <ul>
+        <li><a href="#" class="nav-link active" data-page="dashboard"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a></li>
+        <li><a href="#" class="nav-link" data-page="reports"><i class="fa-solid fa-triangle-exclamation"></i><span>Reports</span><span class="nav-badge" id="navPendingCount">0</span></a></li>
+        <li><a href="#" class="nav-link" data-page="vehicles"><i class="fa-solid fa-truck"></i><span>Vehicles</span></a></li>
+        <li><a href="#" class="nav-link" data-page="hotspots"><i class="fa-solid fa-location-dot"></i><span>Hotspots</span></a></li>
+        <li><a href="#" class="nav-link" data-page="routes"><i class="fa-solid fa-route"></i><span>Routes</span></a></li>
+        <li><a href="#" class="nav-link" data-page="analytics"><i class="fa-solid fa-chart-line"></i><span>Analytics</span></a></li>
+        <li><a href="#" class="nav-link" data-page="users"><i class="fa-solid fa-users"></i><span>Citizens</span></a></li>
+        <li style="border-top:1px solid rgba(255,255,255,.08);margin-top:10px;padding-top:10px">
+          <a href="#" class="nav-link admin-only" data-page="add-vehicle"><i class="fa-solid fa-circle-plus"></i><span>Add Vehicle</span></a>
+        </li>
+      </ul>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar" id="sidebarAvatar">AD</div>
+        <div>
+          <span class="user-name" id="sidebarName">Admin</span>
+          <span class="user-role" id="sidebarRole">Administrator</span>
+        </div>
+      </div>
+      <button class="btn-logout" id="logoutBtn" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <header class="top-header">
+      <div class="header-left">
+        <button class="hamburger" id="hamburger"><i class="fa-solid fa-bars"></i></button>
+        <div>
+          <h1 id="pageTitle">Dashboard</h1>
+          <div class="header-sub" id="headerSub">Overview of all operations</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="api-status">
+          <span class="status-dot" id="apiDot"></span>
+          <span id="apiStatusText">Connecting...</span>
+        </div>
+        <button class="icon-btn" id="refreshBtn" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
+        <div class="header-time" id="headerTime"></div>
+      </div>
+    </header>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="pages-wrapper">
+
+      <!-- ===== DASHBOARD ===== -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card blue">
+            <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div><div class="stat-num" id="totalReports">—</div><div class="stat-lbl">Total Reports</div><div class="stat-sub" id="pendingReports">— pending</div></div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+            <div><div class="stat-num" id="resolvedReports">—</div><div class="stat-lbl">Resolved</div><div class="stat-sub" id="inProgressReports">— in progress</div></div>
+          </div>
+          <div class="stat-card teal">
+            <div class="stat-icon"><i class="fa-solid fa-truck"></i></div>
+            <div><div class="stat-num" id="activeVehicles">—</div><div class="stat-lbl">Active Vehicles</div><div class="stat-sub" id="offlineVehicles">— offline</div></div>
+          </div>
+          <div class="stat-card orange">
+            <div class="stat-icon"><i class="fa-solid fa-fire"></i></div>
+            <div><div class="stat-num" id="activeHotspots">—</div><div class="stat-lbl">Active Hotspots</div><div class="stat-sub">Needs attention</div></div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+            <div><div class="stat-num" id="totalUsers">—</div><div class="stat-lbl">Citizens</div><div class="stat-sub">Registered</div></div>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="card chart-card">
+            <div class="card-hdr"><h3><i class="fa-solid fa-chart-line"></i> Reports — Last 7 Days</h3></div>
+            <canvas id="weeklyChart" height="240"></canvas>
+          </div>
+          <div class="card chart-card sm">
+            <div class="card-hdr"><h3><i class="fa-solid fa-chart-pie"></i> Status Breakdown</h3></div>
+            <canvas id="statusChart" height="240"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Reports</h3>
+            <button class="btn-outline-sm" data-page="reports">View All</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>ID</th><th>Type</th><th>Area</th><th>By</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="dashReportsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== REPORTS ===== -->
+      <div class="page" id="page-reports">
+        <div class="page-toolbar">
+          <div class="filter-row">
+            <select id="filterStatus" class="filter-sel">
+              <option value="">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="verified">Verified</option>
+              <option value="assigned">Assigned</option>
+              <option value="in_progress">In Progress</option>
+              <option value="vehicle_dispatched">Vehicle Dispatched</option>
+              <option value="collected">Collected</option>
+              <option value="closed">Closed</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <select id="filterType" class="filter-sel">
+              <option value="">All Types</option>
+              <option value="plastic">Plastic</option>
+              <option value="organic">Organic</option>
+              <option value="paper">Paper</option>
+              <option value="metal">Metal</option>
+              <option value="construction">Construction</option>
+              <option value="hazardous">Hazardous</option>
+              <option value="e-waste">E-Waste</option>
+              <option value="dead_animal">Dead Animal</option>
+              <option value="sewage">Sewage</option>
+              <option value="other">Other</option>
+            </select>
+            <input type="text" id="filterCity" class="filter-inp" placeholder="Filter by city..." />
+            <button class="btn-primary sm" id="applyFilters"><i class="fa-solid fa-filter"></i> Apply</button>
+            <button class="btn-outline-sm" id="clearFilters">Clear</button>
+          </div>
+          <div class="pagination-info" id="reportsPageInfo">— reports</div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Report ID</th><th>Type</th><th>Description</th><th>Area</th><th>Reported By</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="reportsBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="reportsPagination"></div>
+        </div>
+      </div>
+
+      <!-- ===== VEHICLES ===== -->
+      <div class="page" id="page-vehicles">
+        <div class="page-toolbar">
+          <select id="filterVehicleStatus" class="filter-sel">
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="delayed">Delayed</option>
+            <option value="offline">Offline</option>
+            <option value="maintenance">Maintenance</option>
+          </select>
+          <button class="btn-primary sm" id="applyVehicleFilter"><i class="fa-solid fa-filter"></i> Apply</button>
+          <button class="btn-outline-sm" id="clearVehicleFilter">Clear</button>
+          <span id="vehicleCountText" style="margin-left:auto;font-size:12px;color:#64748b"></span>
+        </div>
+        <div class="vehicles-grid" id="vehiclesGrid"></div>
+      </div>
+
+      <!-- ===== HOTSPOTS ===== -->
+      <div class="page" id="page-hotspots">
+        <div class="page-toolbar">
+          <select id="filterRisk" class="filter-sel">
+            <option value="">All Risk Levels</option>
+            <option value="high">High Risk</option>
+            <option value="medium">Medium Risk</option>
+            <option value="low">Low Risk</option>
+          </select>
+          <button class="btn-primary sm" id="applyHotspotFilter"><i class="fa-solid fa-filter"></i> Apply</button>
+          <button class="btn-outline-sm" id="clearHotspotFilter">Clear</button>
+          <button class="btn-primary sm" id="btnAddHotspot" style="margin-left:auto;background:linear-gradient(135deg,#0d9488,#0891b2)">
+            <i class="fa-solid fa-plus"></i> Add Hotspot
+          </button>
+        </div>
+        <div id="hotspotsContent">
+          <div style="text-align:center;padding:40px;color:#94a3b8"><i class="fa-solid fa-spinner fa-spin" style="font-size:28px"></i><p style="margin-top:12px">Loading hotspots...</p></div>
+        </div>
+      </div>
+
+      <!-- ===== ROUTES ===== -->
+      <div class="page" id="page-routes">
+        <div class="page-toolbar">
+          <select id="filterRouteStatus" class="filter-sel">
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="delayed">Delayed</option>
+            <option value="completed">Completed</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          <button class="btn-primary sm" id="applyRouteFilter"><i class="fa-solid fa-filter"></i> Apply</button>
+          <button class="btn-outline-sm" id="clearRouteFilter">Clear</button>
+        </div>
+        <div id="routesContent">
+          <div style="text-align:center;padding:40px;color:#94a3b8"><i class="fa-solid fa-spinner fa-spin" style="font-size:28px"></i><p style="margin-top:12px">Loading routes...</p></div>
+        </div>
+      </div>
+
+      <!-- ===== ANALYTICS ===== -->
+      <div class="page" id="page-analytics">
+        <div id="analyticsContent">
+          <div style="text-align:center;padding:40px;color:#94a3b8"><i class="fa-solid fa-spinner fa-spin" style="font-size:28px"></i><p style="margin-top:12px">Loading analytics...</p></div>
+        </div>
+      </div>
+
+      <!-- ===== CITIZENS ===== -->
+      <div class="page" id="page-users">
+        <div class="page-toolbar" style="flex-wrap:wrap;gap:10px">
+          <input type="text" id="searchUsers" class="filter-inp" placeholder="Search by name or email..." style="min-width:220px" />
+          <select id="userRoleFilter" class="filter-sel">
+            <option value="all">All roles</option>
+            <option value="citizen">Citizen</option>
+            <option value="supervisor">Supervisor</option>
+            <option value="admin">Admin</option>
+          </select>
+          <select id="userSort" class="filter-sel">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name">Name A–Z</option>
+            <option value="reports">Most reports</option>
+            <option value="points">Civic points</option>
+          </select>
+          <button class="btn-outline-sm" id="resetUserFilters">Reset</button>
+          <button class="btn-primary sm" id="exportUsersCsv" style="margin-left:auto"><i class="fa-solid fa-download"></i> Export CSV</button>
+        </div>
+        <div style="margin-bottom:10px;font-size:12px;color:#64748b" id="userCountText"></div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr>
+                <th>#</th><th>User ID</th><th>Name</th><th>Email</th>
+                <th>Phone</th><th>City</th><th>Ward</th>
+                <th>Role</th><th>Reports</th><th>Points</th><th>Joined</th>
+              </tr></thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ADD VEHICLE ===== -->
+      <div class="page" id="page-add-vehicle">
+        <div class="form-page-layout">
+          <div class="card form-card">
+            <h3 class="form-title"><i class="fa-solid fa-truck"></i> Register New Vehicle</h3>
+            <form id="addVehicleForm">
+              <div class="form-row">
+                <div class="inp-group">
+                  <label>Vehicle Plate No. <span class="req">*</span></label>
+                  <input type="text" id="vehicleNumber" placeholder="e.g. GJ-01-WC-2001" required style="text-transform:uppercase" />
+                </div>
+                <div class="inp-group">
+                  <label>Vehicle Type</label>
+                  <select id="vehicleType">
+                    <option value="compactor">Compactor Truck</option>
+                    <option value="tipper">Tipper Truck</option>
+                    <option value="dumper">Dumper</option>
+                    <option value="mini_truck">Mini Truck</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="inp-group">
+                  <label>Driver Name</label>
+                  <input type="text" id="driverName" placeholder="Full name" />
+                </div>
+                <div class="inp-group">
+                  <label>Driver Phone</label>
+                  <input type="tel" id="driverPhone" placeholder="10-digit mobile number" maxlength="10" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="inp-group">
+                  <label>City <span class="req">*</span></label>
+                  <input type="text" id="vehicleCity" placeholder="e.g. Gandhinagar" required />
+                </div>
+                <div class="inp-group">
+                  <label>State</label>
+                  <input type="text" id="vehicleState" placeholder="e.g. Gujarat" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="inp-group">
+                  <label>State Code (RTO)</label>
+                  <input type="text" id="vehicleStateCode" placeholder="GJ" maxlength="3" style="text-transform:uppercase" />
+                </div>
+                <div class="inp-group">
+                  <label>Capacity (kg)</label>
+                  <input type="number" id="vehicleCapacity" placeholder="5000" min="500" max="50000" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="inp-group">
+                  <label>Assign to Route</label>
+                  <input type="text" id="vehicleRoute" placeholder="e.g. Route A" />
+                </div>
+                <div class="inp-group">
+                  <label>Initial Status</label>
+                  <select id="vehicleStatus">
+                    <option value="active">Active</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="offline">Offline</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn-primary" id="addVehicleBtn"><i class="fa-solid fa-floppy-disk"></i> Register Vehicle</button>
+                <button type="reset" class="btn-outline-sm">Reset</button>
+              </div>
+            </form>
+          </div>
+          <div class="card form-info-card">
+            <h4><i class="fa-solid fa-circle-info"></i> Instructions</h4>
+            <ul class="info-list">
+              <li>Vehicle plate number must be unique (e.g. GJ-01-WC-2001)</li>
+              <li>State code is the RTO 2-letter prefix: GJ, MH, DL…</li>
+              <li>Driver updates live GPS from their mobile app</li>
+              <li>After registering, assign a collection route</li>
+              <li>Set initial status based on vehicle availability</li>
+            </ul>
+            <div class="mini-stats-box">
+              <div class="mini-stat-row"><span>Total Vehicles</span><strong id="miniTotalVehicles">—</strong></div>
+              <div class="mini-stat-row"><span>Active</span><strong id="miniActiveVehicles" style="color:#22c55e">—</strong></div>
+              <div class="mini-stat-row"><span>Offline / Maintenance</span><strong id="miniOfflineVehicles" style="color:#ef4444">—</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- pages-wrapper -->
+  </main>
+</div><!-- adminApp -->
+
+<!-- ===== MODALS ===== -->
+
+<!-- Report Update Modal -->
+<div class="modal-overlay" id="reportModal" style="display:none">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Update Report Status</h3>
+      <button class="modal-close" onclick="closeModal('reportModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="inp-group"><label>Report ID</label><input type="text" id="modalReportId" readonly /></div>
+      <div class="inp-group"><label>Description</label><textarea id="modalReportDesc" rows="3" readonly style="background:#f8fafc;resize:none"></textarea></div>
+      <div class="inp-group">
+        <label>New Status</label>
+        <select id="modalStatus">
+          <option value="pending">Pending</option>
+          <option value="verified">Verified</option>
+          <option value="assigned">Assigned</option>
+          <option value="in_progress">In Progress</option>
+          <option value="vehicle_dispatched">Vehicle Dispatched</option>
+          <option value="collected">Collected</option>
+          <option value="closed">Closed (Resolved)</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="inp-group">
+        <label>Assign Vehicle (Optional)</label>
+        <select id="modalAssignVehicle">
+          <option value="">— Select Vehicle —</option>
+        </select>
+      </div>
+      <div class="inp-group"><label>Remarks / Notes</label><textarea id="modalRemarks" rows="2" placeholder="Add a note about this update..."></textarea></div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn-outline-sm" onclick="closeModal('reportModal')">Cancel</button>
+      <button class="btn-primary sm" id="saveReportStatus"><i class="fa-solid fa-floppy-disk"></i> Save Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vehicle Update Modal -->
+<div class="modal-overlay" id="vehicleModal" style="display:none">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Update Vehicle Status</h3>
+      <button class="modal-close" onclick="closeModal('vehicleModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="inp-group"><label>Vehicle ID</label><input type="text" id="modalVehicleId" readonly /></div>
+      <div class="inp-group">
+        <label>New Status</label>
+        <select id="modalVehicleStatus">
+          <option value="active">🟢 Active</option>
+          <option value="delayed">🟡 Delayed</option>
+          <option value="offline">🔴 Offline</option>
+          <option value="maintenance">🔧 Maintenance</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn-outline-sm" onclick="closeModal('vehicleModal')">Cancel</button>
+      <button class="btn-primary sm" id="saveVehicleStatus"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Hotspot Modal -->
+<div class="modal-overlay" id="hotspotModal" style="display:none">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-hdr">
+      <h3>Add Waste Hotspot</h3>
+      <button class="modal-close" onclick="closeModal('hotspotModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="inp-group"><label>Area Name <span class="req">*</span></label><input type="text" id="hsArea" placeholder="e.g. Sector 15 Market" /></div>
+        <div class="inp-group">
+          <label>Risk Level <span class="req">*</span></label>
+          <select id="hsRisk"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="inp-group"><label>City</label><input type="text" id="hsCity" placeholder="City" /></div>
+        <div class="inp-group"><label>Zone</label><input type="text" id="hsZone" placeholder="e.g. North Zone" /></div>
+      </div>
+      <div class="form-row">
+        <div class="inp-group"><label>Est. Waste</label><input type="text" id="hsWaste" placeholder="e.g. 2.4 tons" /></div>
+        <div class="inp-group"><label>Weekly Increase</label><input type="text" id="hsIncrease" placeholder="e.g. +28%" /></div>
+      </div>
+      <div class="inp-group"><label>Suggested Action</label><input type="text" id="hsAction" placeholder="Action to take..." /></div>
+      <div class="form-row">
+        <div class="inp-group"><label>Latitude</label><input type="number" id="hsLat" placeholder="23.2156" step="any" /></div>
+        <div class="inp-group"><label>Longitude</label><input type="number" id="hsLng" placeholder="72.6369" step="any" /></div>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn-outline-sm" onclick="closeModal('hotspotModal')">Cancel</button>
+      <button class="btn-primary sm" id="saveHotspot"><i class="fa-solid fa-floppy-disk"></i> Save Hotspot</button>
+    </div>
+  </div>
+</div>
+
+<!-- Citizen Details Modal -->
+<div class="modal-overlay" id="citizenModal" style="display:none">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-hdr">
+      <h3>Citizen Profile</h3>
+      <button class="modal-close" onclick="closeModal('citizenModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="citizenModalContent" style="padding:0"></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
